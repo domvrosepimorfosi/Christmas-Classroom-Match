@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Christmas Match (Smartboard Edition)</title>
+    <style>
+        /* CSS STYLES */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #0f4d19;
+            background-image: linear-gradient(to bottom right, #0f4d19, #082e0f);
+            color: #333;
+            margin: 0;
+            padding: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            /* PREVENTS SCROLLING/BOUNCING ON BOARD */
+            overscroll-behavior: none;
+            touch-action: manipulation; 
+        }
+
+        .container {
+            background-color: #ffffff;
+            padding: 15px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            max-width: 1100px; /* Very wide for 16:9 boards */
+            width: 98%;
+            border: 5px solid #b3000c;
+            position: relative;
+            text-align: center;
+        }
+
+        .logo {
+            display: block;
+            margin: 0 auto 5px auto;
+            max-width: 110px; 
+            height: auto;
+        }
+
+        h1 {
+            color: #0f4d19;
+            margin-top: 0;
+            font-size: 22px;
+            margin-bottom: 5px;
+        }
+
+        /* HUD */
+        .hud {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 10px;
+            gap: 15px;
+        }
+
+        .stat-box {
+            font-weight: bold;
+            color: #b3000c;
+            font-size: 20px;
+            margin-right: 20px;
+            background: #eee;
+            padding: 5px 15px;
+            border-radius: 10px;
+        }
+
+        /* GRID: 8 Columns x 4 Rows */
+        .memory-grid {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 8px;
+            perspective: 1000px;
+            margin-bottom: 10px;
+        }
+
+        .card {
+            background-color: transparent;
+            /* Aspect ratio adjusted to be slightly shorter (rectangular) 
+               so kids can reach the top row easier */
+            aspect-ratio: 1.1 / 1; 
+            cursor: pointer;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.5s;
+            /* IMPORTANT: Removes 'tap highlight' color on mobile/touch */
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .card.flipped { transform: rotateY(180deg); }
+        .card.matched { transform: rotateY(180deg); opacity: 0.5; }
+
+        .front, .back {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            border-radius: 6px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            backface-visibility: hidden;
+            border: 2px solid #0f4d19;
+            box-shadow: 0 3px 5px rgba(0,0,0,0.2);
+        }
+
+        .front {
+            background-color: #b3000c;
+            background-image: radial-gradient(#d60015 20%, transparent 20%);
+            background-size: 8px 8px;
+            font-size: 28px;
+            color: rgba(255,255,255,0.3);
+        }
+        
+        .back {
+            background-color: white;
+            transform: rotateY(180deg);
+            color: #333;
+            font-weight: bold;
+            padding: 2px;
+        }
+
+        /* Text sizes optimized for large screens */
+        .card-text { font-size: 14px; word-wrap: break-word; line-height: 1.1; }
+        .card-icon { font-size: 40px; }
+
+        /* Buttons: Large touch targets */
+        button {
+            padding: 12px 30px;
+            color: white;
+            border: none;
+            border-radius: 30px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+            transition: transform 0.1s;
+        }
+
+        /* Only show hover effect if user has a Mouse (prevents sticky touch) */
+        @media (hover: hover) {
+            button:hover { transform: scale(1.05); }
+        }
+
+        .btn-new { background-color: #d4af37; } 
+        .btn-peek { background-color: #e67e22; }
+
+        /* Win Message */
+        #win-message {
+            display: none;
+            margin-top: 15px;
+            color: #008000;
+            font-weight: bold;
+            font-size: 28px;
+            animation: popIn 0.5s ease;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0); }
+            80% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .footer {
+            margin-top: 10px; 
+            padding-top: 5px;
+            border-top: 1px solid #eee;
+            text-align: center;
+            font-size: 12px; 
+            color: #777;
+            font-weight: 600;
+        }
+
+        /* Responsive: Stack differently if screen is narrow */
+        @media (max-width: 800px) {
+            .memory-grid { grid-template-columns: repeat(4, 1fr); }
+            .card-icon { font-size: 28px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <img src="pdhub-logo.png" alt="PDHub Logo" class="logo">
+        <h1>🎅 Christmas Classroom Match</h1>
+        
+        <div class="hud">
+            <div class="stat-box">Moves: <span id="moves">0</span></div>
+            <button class="btn-peek" onclick="peekCards()">👀 Peek (5s)</button>
+            <button class="btn-new" onclick="initGame()">🔄 New Game</button>
+        </div>
+
+        <div class="memory-grid" id="grid">
+            </div>
+
+        <div id="win-message">
+            🌟 Amazing! The class found all the pairs! 🌟
+        </div>
+
+        <div class="footer">
+            🎄🎅 Created by Panagiotis Domvros, English and Drama Teacher, All Rights Reserved 🎅🎄
+        </div>
+    </div>
+
+    <script>
+        // VOCABULARY DATABASE
+        const vocabBank = [
+            { word: "Santa", icon: "🎅" }, { word: "Tree", icon: "🎄" },
+            { word: "Star", icon: "⭐" }, { word: "Gift", icon: "🎁" },
+            { word: "Snowman", icon: "☃️" }, { word: "Bell", icon: "🔔" },
+            { word: "Cookie", icon: "🍪" }, { word: "Reindeer", icon: "🦌" },
+            { word: "Candy", icon: "🍬" }, { word: "Angel", icon: "👼" },
+            { word: "House", icon: "🏠" }, { word: "Elf", icon: "🧝" },
+            { word: "Bear", icon: "🧸" }, { word: "Drum", icon: "🥁" },
+            { word: "Snowflake", icon: "❄️" }, { word: "Stocking", icon: "🧦" },
+            { word: "Candle", icon: "🕯️" }, { word: "Ribbon", icon: "🎀" },
+            { word: "Sleigh", icon: "🛷" }, { word: "Turkey", icon: "🍗" },
+            { word: "Holly", icon: "🌿" }, { word: "Family", icon: "👨‍👩‍👧" },
+            { word: "Letter", icon: "✉️" }, { word: "Train", icon: "🚂" },
+            { word: "Robot", icon: "🤖" }, { word: "Doll", icon: "🎎" },
+            { word: "Moon", icon: "🌙" }, { word: "Church", icon: "⛪" },
+            { word: "Party", icon: "🎉" }, { word: "Cold", icon: "🥶" },
+            { word: "King", icon: "👑" }, { word: "Camel", icon: "🐫" },
+            { word: "Baby", icon: "👶" }, { word: "Carrot", icon: "🥕" },
+            { word: "Milk", icon: "🥛" }, { word: "Sleep", icon: "😴" },
+            { word: "Sing", icon: "🎤" }, { word: "Love", icon: "❤️" },
+            { word: "Gloves", icon: "🧤" }, { word: "Scarf", icon: "🧣" }
+        ];
+
+        let grid = document.getElementById('grid');
+        let movesDisplay = document.getElementById('moves');
+        let messageDisplay = document.getElementById('win-message');
+        let hasFlippedCard = false;
+        let lockBoard = false;
+        let firstCard, secondCard;
+        let moves = 0;
+        let matchesFound = 0;
+        const totalPairs = 16; 
+
+        function initGame() {
+            grid.innerHTML = '';
+            messageDisplay.style.display = 'none';
+            moves = 0;
+            matchesFound = 0;
+            movesDisplay.innerText = moves;
+            hasFlippedCard = false;
+            lockBoard = false;
+            firstCard = null;
+            secondCard = null;
+
+            let shuffledBank = [...vocabBank].sort(() => 0.5 - Math.random());
+            let selectedItems = shuffledBank.slice(0, totalPairs);
+            let gameDeck = [];
+
+            selectedItems.forEach(item => {
+                gameDeck.push({ id: item.word, content: item.icon, type: 'icon' });
+                gameDeck.push({ id: item.word, content: item.word, type: 'text' });
+            });
+
+            gameDeck.sort(() => 0.5 - Math.random());
+
+            gameDeck.forEach(item => {
+                const cardElement = document.createElement('div');
+                cardElement.classList.add('card');
+                cardElement.dataset.name = item.id;
+
+                const frontFace = document.createElement('div');
+                frontFace.classList.add('front');
+                frontFace.innerHTML = "🎄";
+
+                const backFace = document.createElement('div');
+                backFace.classList.add('back');
+                
+                if (item.type === 'icon') {
+                    backFace.innerHTML = `<div class="card-icon">${item.content}</div>`;
+                } else {
+                    backFace.innerHTML = `<div class="card-text">${item.content}</div>`;
+                }
+
+                cardElement.appendChild(frontFace);
+                cardElement.appendChild(backFace);
+                
+                // Uses 'click' which works on both Mouse and Smartboards
+                cardElement.addEventListener('click', flipCard);
+                
+                grid.appendChild(cardElement);
+            });
+        }
+
+        function peekCards() {
+            if (lockBoard) return;
+            lockBoard = true;
+            
+            const allCards = document.querySelectorAll('.card:not(.matched)');
+            allCards.forEach(card => card.classList.add('flipped'));
+
+            setTimeout(() => {
+                allCards.forEach(card => {
+                    if (card !== firstCard) {
+                        card.classList.remove('flipped');
+                    }
+                });
+                hasFlippedCard = false;
+                firstCard = null;
+                secondCard = null;
+                lockBoard = false;
+            }, 5000);
+        }
+
+        function flipCard() {
+            if (lockBoard) return;
+            if (this === firstCard) return; 
+
+            this.classList.add('flipped');
+
+            if (!hasFlippedCard) {
+                hasFlippedCard = true;
+                firstCard = this;
+                return;
+            }
+
+            secondCard = this;
+            checkForMatch();
+        }
+
+        function checkForMatch() {
+            moves++;
+            movesDisplay.innerText = moves;
+
+            let isMatch = firstCard.dataset.name === secondCard.dataset.name;
+
+            if (isMatch) {
+                disableCards();
+            } else {
+                unflipCards();
+            }
+        }
+
+        function disableCards() {
+            firstCard.classList.add('matched');
+            secondCard.classList.add('matched');
+            resetBoard();
+            matchesFound++;
+
+            if (matchesFound === totalPairs) {
+                setTimeout(() => {
+                    messageDisplay.style.display = 'block';
+                }, 500);
+            }
+        }
+
+        function unflipCards() {
+            lockBoard = true;
+            setTimeout(() => {
+                firstCard.classList.remove('flipped');
+                secondCard.classList.remove('flipped');
+                resetBoard();
+            }, 1000);
+        }
+
+        function resetBoard() {
+            [hasFlippedCard, lockBoard] = [false, false];
+            [firstCard, secondCard] = [null, null];
+        }
+
+        initGame();
+    </script>
+</body>
+</html>
