@@ -17,7 +17,6 @@
             justify-content: center;
             align-items: center;
             min-height: 100vh;
-            /* PREVENTS SCROLLING/BOUNCING ON BOARD */
             overscroll-behavior: none;
             touch-action: manipulation; 
         }
@@ -27,7 +26,7 @@
             padding: 15px;
             border-radius: 15px;
             box-shadow: 0 10px 25px rgba(0,0,0,0.5);
-            max-width: 1100px; /* Very wide for 16:9 boards */
+            max-width: 1100px; 
             width: 98%;
             border: 5px solid #b3000c;
             position: relative;
@@ -67,7 +66,7 @@
             border-radius: 10px;
         }
 
-        /* GRID: 8 Columns x 4 Rows */
+        /* GRID */
         .memory-grid {
             display: grid;
             grid-template-columns: repeat(8, 1fr);
@@ -78,18 +77,16 @@
 
         .card {
             background-color: transparent;
-            /* Aspect ratio adjusted to be slightly shorter (rectangular) 
-               so kids can reach the top row easier */
             aspect-ratio: 1.1 / 1; 
             cursor: pointer;
             position: relative;
             transform-style: preserve-3d;
             transition: transform 0.5s;
-            /* IMPORTANT: Removes 'tap highlight' color on mobile/touch */
             -webkit-tap-highlight-color: transparent;
         }
 
         .card.flipped { transform: rotateY(180deg); }
+        
         .card.matched { transform: rotateY(180deg); opacity: 0.5; }
 
         .front, .back {
@@ -121,11 +118,10 @@
             padding: 2px;
         }
 
-        /* Text sizes optimized for large screens */
         .card-text { font-size: 14px; word-wrap: break-word; line-height: 1.1; }
         .card-icon { font-size: 40px; }
 
-        /* Buttons: Large touch targets */
+        /* Buttons */
         button {
             padding: 12px 30px;
             color: white;
@@ -138,7 +134,6 @@
             transition: transform 0.1s;
         }
 
-        /* Only show hover effect if user has a Mouse (prevents sticky touch) */
         @media (hover: hover) {
             button:hover { transform: scale(1.05); }
         }
@@ -172,7 +167,6 @@
             font-weight: 600;
         }
 
-        /* Responsive: Stack differently if screen is narrow */
         @media (max-width: 800px) {
             .memory-grid { grid-template-columns: repeat(4, 1fr); }
             .card-icon { font-size: 28px; }
@@ -280,10 +274,7 @@
 
                 cardElement.appendChild(frontFace);
                 cardElement.appendChild(backFace);
-                
-                // Uses 'click' which works on both Mouse and Smartboards
                 cardElement.addEventListener('click', flipCard);
-                
                 grid.appendChild(cardElement);
             });
         }
@@ -330,10 +321,15 @@
 
             let isMatch = firstCard.dataset.name === secondCard.dataset.name;
 
+            // LOCK THE BOARD
+            lockBoard = true;
+
             if (isMatch) {
-                disableCards();
+                // Wait 3 seconds (3000ms)
+                setTimeout(disableCards, 3000);
             } else {
-                unflipCards();
+                // Wait 3 seconds (3000ms)
+                setTimeout(unflipCards, 3000);
             }
         }
 
@@ -351,12 +347,9 @@
         }
 
         function unflipCards() {
-            lockBoard = true;
-            setTimeout(() => {
-                firstCard.classList.remove('flipped');
-                secondCard.classList.remove('flipped');
-                resetBoard();
-            }, 1000);
+            firstCard.classList.remove('flipped');
+            secondCard.classList.remove('flipped');
+            resetBoard();
         }
 
         function resetBoard() {
